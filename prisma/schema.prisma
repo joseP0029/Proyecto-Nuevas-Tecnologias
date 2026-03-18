@@ -1,0 +1,120 @@
+// This is your Prisma schema file.
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      String   @default("COMMITTEE") // ADMIN, COMMITTEE
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  casesCreated Case[]        @relation("CaseCreator")
+  histories    CaseHistory[]
+  followUps    FollowUp[]
+  measures     Measure[]
+}
+
+model Student {
+  id             String        @id @default(cuid())
+  identification String        @unique
+  fullname       String
+  grade          String
+  active         Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  
+  cases          CaseStudent[]
+  measures       Measure[]
+}
+
+model Case {
+  id          String   @id @default(cuid())
+  caseNumber  String   @unique
+  description String
+  date        DateTime
+  type        String
+  status      String   @default("OPEN") // OPEN, IN_PROGRESS, CLOSED
+  creatorId   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  creator     User          @relation("CaseCreator", fields: [creatorId], references: [id])
+  students    CaseStudent[]
+  histories   CaseHistory[]
+  followUps   FollowUp[]
+  measures    Measure[]
+  evidences   Evidence[]
+}
+
+// Relation table for Many-to-Many
+model CaseStudent {
+  caseId    String
+  studentId String
+  case      Case    @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  student   Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@id([caseId, studentId])
+}
+
+model CaseHistory {
+  id          String   @id @default(cuid())
+  action      String
+  description String
+  date        DateTime @default(now())
+  caseId      String
+  userId      String
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+}
+
+model FollowUp {
+  id          String   @id @default(cuid())
+  description String
+  date        DateTime
+  caseId      String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id])
+}
+
+model Measure {
+  id          String   @id @default(cuid())
+  type        String
+  description String
+  date        DateTime
+  caseId      String
+  studentId   String
+  userId      String
+  createdAt   DateTime @default(now())
+
+  case    Case    @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model Evidence {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  fileType    String
+  description String?
+  caseId      String
+  uploadedAt  DateTime @default(now())
+
+  case Case @relation(fields: [caseId], references: [id], onDelete: Cascade)
+}
